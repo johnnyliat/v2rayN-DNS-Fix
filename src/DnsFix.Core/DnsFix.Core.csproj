@@ -18,7 +18,7 @@
          net8.0-windows defaults the platform to 7.0 and the property would
          fail the build if set higher. -->
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>0.4.7</Version>
+    <Version>0.4.8</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" Version="8.0.0" />

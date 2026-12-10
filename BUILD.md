@@ -1,3 +1,137 @@
+## 0.4.8 — TUN back on takes 5–10 s for the rule to reappear; make it event-driven (2026-12-10)
+
+li, after 0.4.7 was verified on his machine: "再次开启 tun，差不多过了
+5–10 秒自动开启了，这个速度正常吗，为什么慢呢" — then: "能不能不靠秒检查，
+靠什么服务改变自动触发呢，会不会更节省性能呢，能实现吗". Yes. This version
+answers it.
+
+### What I investigated first — the premise was wrong
+
+The worker NEVER polled every 5 s. Reading `Worker.cs` (0.4.7) showed it
+already waited on the native interface-change notification:
+`IWindowsSystem.SubscribeInterfaceChange` → iphlpapi
+`NotifyIpInterfaceChange(AF_UNSPEC)` — the same notification .NET's
+`NetworkChange.NetworkAddressChanged` is delivered from on Windows —
+with 5 s only as the fallback timeout in `wake.Wait(5 s)`. Swapping in
+the managed `NetworkChange` event would have changed nothing
+observable: same notification source, one more threadpool hop, and a
+regression risk on the binary li had just verified (its TUN-off
+auto-remove already proved the event path works on his machine). So
+0.4.8 keeps the native subscription and fixes the two things that
+actually caused the 5–10 s:
+
+1. **The first event fires too early.** One TUN toggle fires several
+   notifications while the core is still starting, so the first wake's
+   Scan is not READY yet and that wake is wasted — the apply then
+   waited for the next wake (the 5 s fallback).
+2. **That wake re-diagnosed.** The worker reconciled through
+   `FixAsync(force:false)`, whose Smart mode re-ran a FULL diagnosis
+   (~1 min of 11 s samples when the stall reproduces — the codebase's
+   own figure) before writing anything. The diagnosis already happened
+   before install (GUI button 3 / CLI `fix`); re-proving it on every
+   toggle is pure waste.
+
+### Fix
+
+- **500 ms settle after an event** (`ServiceWorkerLoop.SettleDelay`):
+  wait for the burst to settle so Scan sees the finished state on the
+  first reconcile. Deliberately NOT a drop-window filter: dropping
+  every event inside N ms of the last one would swallow a genuine rapid
+  toggle (TUN off then back on inside the window), and the ON would
+  then wait for the 60 s fallback. The settle + idempotent reconcile
+  cannot lose a toggle.
+- **Direct maintenance reconcile** (new `ServiceReconciler` in Core):
+  TUN READY + rule absent → `ApplyDirectAsync` (Scan gate,
+  conflict/policy checks, create, post-create verification — no
+  diagnosis, no probe, seconds). TUN not READY → `RecoverStaleRule`
+  (remove our rule if present, silent no-op otherwise). No-op outcomes
+  (`AlreadyApplied` / `NoRuleToRemove`) write nothing, delete nothing,
+  log nothing — an unrelated network event (Wi-Fi switch) costs one
+  Scan + one NRPT listing and zero mutations. Smart diagnosis stays
+  where it belongs: CLI `fix` (force:false, unchanged) and the two GUI
+  detection buttons (unchanged). The 0.4.7 test
+  `Worker_StillCallsFixAsyncForceFalse` was updated to assert the new
+  path, with this reasoning in its comment.
+- **Fallback is now 60 s** (`ServiceWorkerLoop.FallbackInterval`),
+  silent when nothing changed: it exists only to heal a missed event,
+  sleep/wake, or a service start while TUN is already on. Idle CPU is
+  ~0: one Scan + one NRPT listing per minute, no network, no writes,
+  no log lines when steady. The change-only log guard (0.3.0) is kept.
+- **The loop moved to Core** (`ServiceWorkerLoop`): Worker.cs is now a
+  thin BackgroundService shell (`await Task.Yield()` stays there — it
+  is the StartAsync call that runs synchronously). The test project
+  references Core only, so a loop living in the GUI project could only
+  ever be asserted by source-reading, never executed; now the
+  event-driven loop is DRIVEN in tests (burst → one write, unrelated
+  event → no action, TUN on/off through the loop).
+
+### Verification — 188 tests green, 0 warnings
+
+- `dotnet build -c Release --no-incremental`: **0 warnings, 0 errors**.
+- Reflection runner (`/tmp/testrunner`, `dotnet test` still does not
+  work in this VM — testhost never connects, as in every version):
+  **188 passed, 0 failed** (174 at 0.4.7 + 14 new).
+- New tests (`V048Tests`): `Reconciler_EventTunOn_WritesRule` /
+  `Reconciler_EventTunOff_RemovesRule` (event-driven state change
+  writes/removes the rule); `Worker_BurstInterfaceEvents_WriteRuleExactlyOnce`
+  (5 rapid interface events → exactly ONE rule write, driven through
+  the real loop); `Reconciler_RepeatedCallsWhileApplied_WriteNothing`;
+  `Reconciler_UnrelatedChange_NoActionNoWrite` +
+  `Worker_UnrelatedEventWhileSteady_NoAction` (unrelated event: no
+  write, no delete, no log spam); `Reconciler_Fallback_MissingRule_Reapplies`
+  / `Reconciler_Fallback_StaleRule_Removes` (the 60 s fallback heals a
+  missing/stale rule — event and fallback share the one reconcile);
+  `Reconciler_AlreadyPresent_NoRecreate`;
+  `Worker_Waits60sFallback_Not5s` / `Worker_Settles500msAfterEvent` /
+  `Worker_StillSubscribesToInterfaceChangeEvents` /
+  `Worker_ReconcileIsChangeOnly_NoLogSpamOnSteadyState` (source guards).
+- Fake fixed too: `FakeWindowsSystem` gained a `CreateCalls` counter
+  and a triggerable interface-change subscription
+  (`SimulateInterfaceEvents` + `TriggerInterfaceChange`, default off so
+  every existing test still sees the old null).
+- Debugging note, kept because it will bite again: the first full runs
+  "hung" at 177/188 with no output — the cause was the test harness,
+  not the product. `/tmp/testrunner` references the test project, so
+  its bin folder held a STALE copy of `DnsFix.Tests.dll` (06:39, before
+  the burst-test fix); `Assembly.LoadFrom` returned the already-loaded
+  stale copy, and the stale burst test deadlocked exactly as designed
+  (it called the blocking loop on the test thread). Proven by
+  `/proc/<pid>/maps` showing the runner's own bin copy. Fix: rebuild
+  the runner (`dotnet build /tmp/testrunner/testrunner.csproj`) before
+  trusting it — after that, 188/188 in 8 s. Also found while debugging:
+  calling the loop's `RunAsync` directly on the test thread deadlocks
+  (it blocks in `wake.Wait` before any trigger can run); tests must
+  start it via `Task.Run`. Production is safe: `Worker.ExecuteAsync`
+  yields first, so the loop runs on a threadpool thread there.
+- Binary check on the framework-dependent exe: MZ, PE32+ x64,
+  `requireAdministrator` in the manifest, title
+  "v2rayN TUN DNS 修复 0.4.8", old title "v2rayN TUN DNS 修复 0.4.7"
+  absent.
+
+### Packages
+
+- Main: `v2rayN-DNS-Fix-0.4.8-alpha.zip` (797 KB), SHA-256
+  `7d4cf621c9a6e14ff2a792b58282c235f36759bb308f0ff8d8adbe35b7334911`
+  — one file only (`DnsFix.exe`, 2,806,466 B, framework-dependent).
+- Backup: `v2rayN-DNS-Fix-0.4.8-alpha-self-contained.zip` (60 MB),
+  SHA-256 `19a36770086877d10a623c578748d3ec110dee567ab0a13d176fe1a580cef344`
+  — one file only (`DnsFix.exe`, 155,339,098 B, self-contained).
+- 0.4.0–0.4.7 zips untouched.
+
+### Honest gaps — needs li's Windows PC
+
+The rendered window itself, and the one number this version exists
+for: TUN back on → the rule should appear in ~1–2 s now (500 ms
+settle + a direct write), not 5–10 s. If it still takes 5–10 s, the
+event is not arriving promptly on his machine (or the first Scan is
+still not READY) and the 60 s fallback is doing the work — the
+diagnostic.log timestamps will show which. Also still unproven:
+service auto-remove on his machine after the loop move (same code
+path, but the loop is new), GitHub click, CLI mode. The
+self-contained zip still omits the 5 WPF native DLLs from the publish
+folder (same known gap as 0.4.6 — if the self-contained exe ever fails
+to start, those DLLs are the first suspect).
+
 ## 0.4.7 — Install is slow (re-diagnoses) + 补丁状态 lies + rule NOT cleared on TUN-off + uninstall leaves the rule + "不要瞎显示" (2026-12-10)
 
 Seven stacked briefs from li, all in one version — they turned out to be

@@ -226,7 +226,7 @@ internal static class Program
     private static void PrintHelp()
     {
         Console.WriteLine("""
-            v2rayN TUN DNS Fix 0.4.7 — Windows 10/11 only, x64.
+            v2rayN TUN DNS Fix 0.4.8 — Windows 10/11 only, x64.
               (no arguments)                       Open the GUI window.
               detect [--json] [--v2rayn-dir DIR]   Read-only: TUN state, NRPT, A/AAAA timings.
               fix [--dry-run] [--force] [--mode M] Diagnose, then create/update ONLY our own NRPT rule.

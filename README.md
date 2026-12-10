@@ -8,21 +8,21 @@
 
 ![image](https://cdn.nodeimage.com/i/J2IYL8hBgBnBuK5fsRbGPLGniyB70QsC.png)
 
-**下载（v0.4.7）：[Releases](https://github.com/johnnyliat/v2rayN-DNS-Fix/releases/tag/v0.4.7)**
+**下载（v0.4.8）：[Releases](https://github.com/johnnyliat/v2rayN-DNS-Fix/releases/tag/v0.4.8)**
 
 | 包 | 大小 | 说明 |
 |---|---|---|
-| `v2rayN-DNS-Fix-0.4.7-alpha.zip`（主包） | 796 KB，一个 `DnsFix.exe`（2.8 MB） | 框架依赖版，需要 .NET 8 Desktop Runtime，正常电脑一般都有 |
-| `v2rayN-DNS-Fix-0.4.7-alpha-self-contained.zip`（备用） | 60 MB，一个 `DnsFix.exe`（155 MB） | 自包含版，不用装 .NET 就能跑；个头大，除非没装 .NET 又不想装，否则不用下它 |
+| `v2rayN-DNS-Fix-0.4.8-alpha.zip`（主包） | 797 KB，一个 `DnsFix.exe`（2.8 MB） | 框架依赖版，需要 .NET 8 Desktop Runtime，正常电脑一般都有 |
+| `v2rayN-DNS-Fix-0.4.8-alpha-self-contained.zip`（备用） | 60 MB，一个 `DnsFix.exe`（155 MB） | 自包含版，不用装 .NET 就能跑；个头大，除非没装 .NET 又不想装，否则不用下它 |
 
 SHA-256：
 
 ```
-v2rayN-DNS-Fix-0.4.7-alpha.zip
-3d7b6476fb23022b663434daf3eb7b0910798a531d6307a71fdff8775bd385df
+v2rayN-DNS-Fix-0.4.8-alpha.zip
+7d4cf621c9a6e14ff2a792b58282c235f36759bb308f0ff8d8adbe35b7334911
 
-v2rayN-DNS-Fix-0.4.7-alpha-self-contained.zip
-ff0a91c4abec6b0b6e97e7d60e27b21a6f392c5c5f967c4da07fa7554a2adbcb
+v2rayN-DNS-Fix-0.4.8-alpha-self-contained.zip
+19a36770086877d10a623c578748d3ec110dee567ab0a13d176fe1a580cef344
 ```
 
 **系统要求：** Windows 10 / 11，64 位。Windows 7 不支持。
@@ -108,9 +108,9 @@ foreach ($type in 'A_AAAA', 'A', 'AAAA') {
 
 [![EMSHn0r5Zi](https://yourimageshare.com/ib/EMSHn0r5Zi.png)](https://yourimageshare.com/ib/EMSHn0r5Zi)
 
-程序界面（v0.4.7）
+程序界面（v0.4.8，界面和 0.4.7 一样）
 
-**实测结果（2026-12-10，一台 Windows 11 电脑，Xray TUN）：** 检测 A_AAAA 11,055 毫秒，安装几秒完成，规则写上后复检 A_AAAA 1 毫秒；卸载后 `Get-DnsClientNrptRule` 为空、服务已删，干净。注意：v0.4.7 里服务每 5 秒查一次 TUN，所以 TUN 刚打开时，规则要 5–10 秒才写回来。
+**实测结果（2026-12-10，一台 Windows 11 电脑，Xray TUN）：** 0.4.7 时检测 A_AAAA 11,055 毫秒，安装几秒完成，规则写上后复检 A_AAAA 1 毫秒；卸载后 `Get-DnsClientNrptRule` 为空、服务已删，干净。0.4.8 在真机上也测过，完全没问题。0.4.8 改的是 TUN 开关的反应速度：服务本来就不是每 5 秒轮询，而是等 Windows 网卡变化的通知；0.4.7 慢在第一个通知来时程序还没准备好、白等了一下，又跑了一遍完整检测才写规则。0.4.8 改成通知来了先等 500 毫秒、等稳了直接写规则，不跑检测，TUN 一开规则约 1–2 秒就回来了；兜底改成 60 秒悄悄对一次账，没变化什么都不干，平时几乎不占 CPU。
 
 **命令行也可以用**（同一个 exe，在管理员 PowerShell 里）：
 
@@ -161,7 +161,7 @@ FakeIP 就是先返回一个虚拟 IP 给电脑，TUN 再根据这个虚拟 IP �
 
 ## 5. 源码、反馈、许可
 
-- 源码全部开源透明，就在这个仓库里：`src/`（C# / .NET 8，`DnsFix.Core` + `DnsFixGui` 单文件 exe + `DnsFix.Tests`，174 个单元测试）、`BUILD.md`（每次改了什么、怎么验的）、`REPORT-2026-12-10.md`（问题是怎么查出来的）、`SECURITY.md`、`TEST-PLAN.md`。
+- 源码全部开源透明，就在这个仓库里：`src/`（C# / .NET 8，`DnsFix.Core` + `DnsFixGui` 单文件 exe + `DnsFix.Tests`，188 个单元测试）、`BUILD.md`（每次改了什么、怎么验的）、`REPORT-2026-12-10.md`（问题是怎么查出来的）、`SECURITY.md`、`TEST-PLAN.md`。
 - 有问题、或者在你电脑上不管用，请到 [Issues](https://github.com/johnnyliat/v2rayN-DNS-Fix/issues) 反馈，附上窗口日志和 `Get-DnsClientNrptRule` 的结果。
 - 本项目与 v2rayN、Xray 官方无关，没有向它们提交过任何修改。
 - 许可：MIT，见 [LICENSE](LICENSE)。

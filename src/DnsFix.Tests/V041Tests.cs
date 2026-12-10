@@ -41,7 +41,7 @@ public sealed class SingleExeTests
         Assert.Contains("<OutputType>WinExe</OutputType>", csproj);
         Assert.Contains("<AssemblyName>DnsFix</AssemblyName>", csproj);
         Assert.Contains("<PublishSingleFile>true</PublishSingleFile>", csproj);
-        Assert.Contains("<Version>0.4.7</Version>", csproj);
+        Assert.Contains("<Version>0.4.8</Version>", csproj);
     }
 
     [Fact]

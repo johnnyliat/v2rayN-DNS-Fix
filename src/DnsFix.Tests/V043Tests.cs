@@ -36,12 +36,12 @@ public sealed class V043Tests
     [Fact]
     public void Version_Is043()
     {
-        Assert.Contains("<Version>0.4.7</Version>",
+        Assert.Contains("<Version>0.4.8</Version>",
             File.ReadAllText(Path.Combine(SrcDir(), "DnsFixGui", "DnsFixGui.csproj")));
-        Assert.Contains("<Version>0.4.7</Version>",
+        Assert.Contains("<Version>0.4.8</Version>",
             File.ReadAllText(Path.Combine(SrcDir(), "DnsFix.Core", "DnsFix.Core.csproj")));
-        Assert.Contains("v2rayN TUN DNS 修复 0.4.7", MainForm());
-        Assert.Contains("v2rayN TUN DNS Fix 0.4.7",
+        Assert.Contains("v2rayN TUN DNS 修复 0.4.8", MainForm());
+        Assert.Contains("v2rayN TUN DNS Fix 0.4.8",
             File.ReadAllText(Path.Combine(SrcDir(), "DnsFixGui", "Program.cs")));
     }
 

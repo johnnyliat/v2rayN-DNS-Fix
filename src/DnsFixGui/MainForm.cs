@@ -290,7 +290,7 @@ public sealed class MainForm : Form
         _engine = engine;
         _sys = sys;
         _store = store;
-        Text = "v2rayN TUN DNS 修复 0.4.7";
+        Text = "v2rayN TUN DNS 修复 0.4.8";
         StartPosition = FormStartPosition.CenterScreen;
         // 0.4.3: TALLER ON PURPOSE — 780x740 since 0.4.4
         // (WindowLayout.FormWidth x FormHeight). The 0.4.2 window clipped the GitHub row

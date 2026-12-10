@@ -28,9 +28,9 @@ public sealed class V042Tests
     [Fact]
     public void Version_Is043()
     {
-        Assert.Contains("<Version>0.4.7</Version>",
+        Assert.Contains("<Version>0.4.8</Version>",
             File.ReadAllText(Path.Combine(SrcDir(), "DnsFixGui", "DnsFixGui.csproj")));
-        Assert.Contains("v2rayN TUN DNS 修复 0.4.7", MainForm());
+        Assert.Contains("v2rayN TUN DNS 修复 0.4.8", MainForm());
         Assert.DoesNotContain("修复 0.4.3", MainForm());
     }
 
@@ -208,7 +208,7 @@ public sealed class V042Tests
         Assert.DoesNotContain("先点“暂停 + 紧急恢复”", core);
         Assert.Contains("emergency-recover --apply", core);
         // The CLI help banner must say 0.4.5, not the old version.
-        Assert.Contains("v2rayN TUN DNS Fix 0.4.7", GuiProgram());
+        Assert.Contains("v2rayN TUN DNS Fix 0.4.8", GuiProgram());
         Assert.DoesNotContain("v2rayN TUN DNS Fix 0.4.3", GuiProgram());
     }
 

@@ -8,7 +8,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>DnsFix</AssemblyName>
     <RootNamespace>DnsFixGui</RootNamespace>
-    <Version>0.4.7</Version>
+    <Version>0.4.8</Version>
     <UseWindowsForms>true</UseWindowsForms>
     <!-- 0.4.0: single-file publish (li: ONE exe in the v2rayN folder,
          double-click and it works). Framework-dependent single-file is

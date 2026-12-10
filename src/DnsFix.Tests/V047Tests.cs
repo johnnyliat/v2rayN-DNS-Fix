@@ -74,12 +74,12 @@ public sealed class V047Tests
     [Fact]
     public void Version_Is047()
     {
-        Assert.Contains("<Version>0.4.7</Version>",
+        Assert.Contains("<Version>0.4.8</Version>",
             File.ReadAllText(Path.Combine(SrcDir(), "DnsFixGui", "DnsFixGui.csproj")));
-        Assert.Contains("<Version>0.4.7</Version>",
+        Assert.Contains("<Version>0.4.8</Version>",
             File.ReadAllText(Path.Combine(SrcDir(), "DnsFix.Core", "DnsFix.Core.csproj")));
-        Assert.Contains("v2rayN TUN DNS 修复 0.4.7", MainForm());
-        Assert.Contains("v2rayN TUN DNS Fix 0.4.7", GuiProgram());
+        Assert.Contains("v2rayN TUN DNS 修复 0.4.8", MainForm());
+        Assert.Contains("v2rayN TUN DNS Fix 0.4.8", GuiProgram());
     }
 
     private static (Engine Engine, FakeWindowsSystem Fake, StateStore Store, string Dir, string Root) Make()
@@ -192,16 +192,29 @@ public sealed class V047Tests
     }
 
     [Fact]
-    public void Worker_StillCallsFixAsyncForceFalse()
+    public void Worker_ReconcilesViaServiceReconciler_DirectPath()
     {
-        // The service worker is UNCHANGED by 0.4.7: it still
-        // reconciles through FixAsync(force:false). After a GUI
-        // install the rule is already there, so its reconcile hits
-        // the already-applied early return and runs no diagnosis;
-        // if it ever starts with TUN on and no rule, it still
-        // Smart-diagnoses once and then applies.
-        var worker = Worker();
-        Assert.Contains("FixAsync(null, dryRun: false, force: false, stoppingToken)", worker);
+        // 0.4.8 CHANGED the worker on purpose (this test replaces the
+        // 0.4.7 Worker_StillCallsFixAsyncForceFalse assertion): the
+        // worker no longer reconciles through FixAsync(force:false).
+        // That path re-ran a FULL Smart diagnosis (~1 min of 11 s
+        // samples) on every TUN toggle before writing anything — the
+        // real delay behind li's "5–10 s" after turning TUN back on.
+        // The worker is a MAINTENANCE path for an installed service:
+        // the diagnosis already happened before install (GUI button 3
+        // / CLI `fix`), so it now reconciles through
+        // ServiceReconciler, which applies directly
+        // (ApplyDirectAsync: Scan gate, conflict/policy checks,
+        // create, verification — no diagnosis, no probe). Smart
+        // stays where it belongs: CLI `fix` (asserted above) and the
+        // two GUI detection buttons, both unchanged.
+        // (0.4.8: the loop moved to Core as ServiceWorkerLoop so tests
+        // can drive it — Worker.cs is now a thin shell around it.)
+        var loop = File.ReadAllText(Path.Combine(SrcDir(), "DnsFix.Core", "ServiceWorkerLoop.cs"));
+        Assert.Contains("ServiceReconciler", loop);
+        Assert.Contains("ReconcileOnceAsync(stoppingToken)", loop);
+        Assert.DoesNotContain("FixAsync(null, dryRun: false, force: false, stoppingToken)", loop);
+        Assert.Contains("ServiceWorkerLoop", Worker());
     }
 }
 

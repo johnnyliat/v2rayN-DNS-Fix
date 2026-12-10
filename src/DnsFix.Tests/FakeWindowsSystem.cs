@@ -24,6 +24,17 @@ public sealed class FakeWindowsSystem : IWindowsSystem
     public bool ServiceRunning { get; set; }
     public string? ServicePath { get; set; }
     public int DeleteCalls { get; private set; }
+    /// <summary>0.4.8: how many NRPT rules CreateNrptRule() actually
+    /// wrote — lets the burst test prove five rapid interface events
+    /// cause exactly ONE rule write, not five.</summary>
+    public int CreateCalls { get; private set; }
+    /// <summary>0.4.8: when true, SubscribeInterfaceChange() returns
+    /// a triggerable subscription instead of null, so worker tests
+    /// can fire interface-change events on demand. Default false:
+    /// every existing test sees the old null, unchanged.</summary>
+    public bool SimulateInterfaceEvents { get; set; }
+    private Action? _interfaceChangeHandler;
+    public void TriggerInterfaceChange() => _interfaceChangeHandler?.Invoke();
     /// <summary>0.4.7: when set, CreateNrptRule() throws this —
     /// lets tests prove an install whose rule write fails reports
     /// the failure and leaves the patch status 关闭.</summary>
@@ -69,6 +80,7 @@ public sealed class FakeWindowsSystem : IWindowsSystem
     public string CreateNrptRule(IReadOnlyList<string> servers, string comment)
     {
         if (ThrowOnCreateNrptRule is { } createEx) throw createEx;
+        CreateCalls++;
         var guid = "{" + Guid.NewGuid().ToString("D") + "}";
         Rules.Add(new NrptRule(guid, NrptOwnership.DisplayName, ".", servers, comment, false));
         return guid;
@@ -83,7 +95,19 @@ public sealed class FakeWindowsSystem : IWindowsSystem
         Rules.Remove(fresh);
     }
     public bool RouteMatches(string serverIp, int interfaceIndex) => RouteOk;
-    public IDisposable? SubscribeInterfaceChange(Action onChange) => null;
+    public IDisposable? SubscribeInterfaceChange(Action onChange)
+    {
+        if (!SimulateInterfaceEvents) return null;
+        _interfaceChangeHandler = onChange;
+        return new InterfaceChangeSubscription(this);
+    }
+
+    private sealed class InterfaceChangeSubscription : IDisposable
+    {
+        private readonly FakeWindowsSystem _fake;
+        public InterfaceChangeSubscription(FakeWindowsSystem fake) { _fake = fake; }
+        public void Dispose() { _fake._interfaceChangeHandler = null; }
+    }
     public string ServiceStatus() =>
         !ServiceInstalled ? "NotInstalled" : ServiceRunning ? "Running" : "Stopped";
     public bool ServiceExists() => ServiceInstalled;
