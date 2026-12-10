@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>DnsFix</AssemblyName>
+    <RootNamespace>DnsFixGui</RootNamespace>
+    <Version>0.4.7</Version>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- 0.4.0: single-file publish (li: ONE exe in the v2rayN folder,
+         double-click and it works). Framework-dependent single-file is
+         the main publish (a few MB, needs the .NET 8 Desktop Runtime li
+         has); self-contained single-file is backup only (~160 MB, no
+         runtime needed). No DLLs beside the exe in either publish. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Cross-compile on the Linux build VM: the documented property for
+         targeting Windows from a non-Windows OS. The CLI projects do not
+         need it (plain net8.0-windows, no WindowsDesktop ref pack); the
+         WinForms ref pack does. No effect on the Windows build. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Double-click must ask for elevation: writing NRPT rules and
+         installing a service both need admin. With this manifest Windows
+         shows the UAC prompt at launch; if the user declines, the app
+         simply does not start (no half-working window). The form still
+         guards IsAdmin on load, in case the manifest is ever bypassed. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DnsFix.Core\DnsFix.Core.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Multi-targeted so the unit tests (net8.0, runnable on Linux) can
+         reference the same code the Windows binary (net8.0-windows) ships.
+         Nothing in Core requires a Windows-only TFM: System.Management,
+         Registry and P/Invoke all compile on both, and every Windows call is
+         guarded by OperatingSystem.IsWindows() at runtime. -->
+    <TargetFrameworks>net8.0;net8.0-windows</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>DnsFix.Core</AssemblyName>
+    <RootNamespace>DnsFix.Core</RootNamespace>
+    <!-- Win10/11 only by design (enforced at runtime by IsWindows checks
+         and documented in BUILD.md): the NRPT CIM provider requires
+         Windows 8+, and MS-GPNRPT states GenericDNSServers is ignored on
+         Windows 7 / Server 2008 R2. No SupportedOSPlatformVersion is set:
+         net8.0-windows defaults the platform to 7.0 and the property would
+         fail the build if set higher. -->
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>0.4.7</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
+    <!-- Latest published version is 5.0.0 (there is no 8.0.0 of this package). -->
+    <PackageReference Include="System.IO.FileSystem.AccessControl" Version="5.0.0" />
+  </ItemGroup>
+</Project>
