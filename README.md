@@ -89,7 +89,7 @@ foreach ($type in 'A_AAAA', 'A', 'AAAA') {
 
 ### 方案一：用本程序修复（NRPT，推荐）
 
-手动做这件事，本来要两条命令：TUN 一开，在终端跑 `Add-DnsClientNrptRule -Namespace "." -NameServers "1.1.1.1"`；TUN 一关，再跑命令把规则删掉，否则网络会变慢或异常。而且那条整表删除命令 `Get-DnsClientNrptRule | Remove-DnsClientNrptRule -Force` 会删掉**所有** NRPT 规则，不只是自己的，别直接用。
+手动做这件事，本来要两条命令：TUN 一开，在终端跑 `Add-DnsClientNrptRule -Namespace "." -NameServers "1.1.1.1"`；TUN 一关，再跑命令把规则删掉，否则规则还留着，查询仍走规则里写的 TUN DNS（本程序是 `1.1.1.1`、`8.8.8.8`），只是不再经过 TUN、改走物理网卡直连——这两台是国外 DNS，国内网站可能变慢，但不断网；如果 TUN DNS 本来是国内的，查的还是国内。而且那条整表删除命令 `Get-DnsClientNrptRule | Remove-DnsClientNrptRule -Force` 会删掉**所有** NRPT 规则，不只是自己的，别直接用。
 
 所以写了这个程序：逻辑跟 v2rayN 的 TUN 开关绑定，TUN 一开自动写规则，TUN 一关自动删规则，不用再跑终端。程序用 C# 写，需要 .NET 依赖；整个程序很小，后台占用 20 多 MB，这是这个方案唯一的问题——如果不介意，就是最合适的方案。Go 语言写的话，内存占用可能压到个位数 MB，以后再优化。
 
