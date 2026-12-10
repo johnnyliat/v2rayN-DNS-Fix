@@ -2,11 +2,7 @@
 
 修复 v2rayN TUN 模式下，部分网站打开极慢（约 11 秒）的问题。
 
-一开始我是用 FakeIP 解决的。但 FakeIP 经常让浏览器弹出来，要获取本地扫描设备的权限，很烦；Xray 官方作者也声明，FakeDNS 有可能会污染本地 DNS，导致 Xray 关闭后“无法访问网络”；还有一些朋友开了 FakeIP，问题依然没解决。我和 AI 又研究了一下，找了个从根本上解决的办法。
-
-这个 DNS 问题的本质不是 v2rayN 的问题，而是 Windows 非要找物理网卡查 DNS，被 TUN 的严格路由模式拦截，超时后才回退。FakeIP 是用虚拟 IP 绕过 DNS 超时；这次的 NRPT 方法是直接修正 DNS 查询路径——不用 FakeIP、不禁用 IPv6、不关严格路由，兼容性更好，更接近根本解决。
-
-![image](https://cdn.nodeimage.com/i/J2IYL8hBgBnBuK5fsRbGPLGniyB70QsC.png)
+这个 DNS 问题的本质不是 v2rayN 的问题，而是 Windows 非要找物理网卡查 DNS，被 TUN 的严格路由模式拦截，超时后才回退。以前我采用的旧方法是用FakeIP ，FakeIP是用虚拟 IP 绕过 DNS 超时；这次的 NRPT 方法是直接修正 DNS 查询路径——不用 FakeIP、不禁用 IPv6、不关严格路由，兼容性更好，更接近根本解决。
 
 **下载（v0.4.8）：[Releases](https://github.com/johnnyliat/v2rayN-DNS-Fix/releases/tag/v0.4.8)**
 
