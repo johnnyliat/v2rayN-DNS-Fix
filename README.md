@@ -106,6 +106,10 @@ foreach ($type in 'A_AAAA', 'A', 'AAAA') {
 
 窗口里就四个按钮：安装 / 卸载 / 检测有没有问题 / 检测修复好没有。上面三行状态分别是 TUN 开没开、补丁（规则）在不在、检测结果是还没测过 / 异常 / 正常，都是实测的，不是猜的。
 
+[![EMSHn0r5Zi](https://yourimageshare.com/ib/EMSHn0r5Zi.png)](https://yourimageshare.com/ib/EMSHn0r5Zi)
+
+程序界面（v0.4.7）
+
 **实测结果（2026-12-10，一台 Windows 11 电脑，Xray TUN）：** 检测 A_AAAA 11,055 毫秒，安装几秒完成，规则写上后复检 A_AAAA 1 毫秒；卸载后 `Get-DnsClientNrptRule` 为空、服务已删，干净。注意：v0.4.7 里服务每 5 秒查一次 TUN，所以 TUN 刚打开时，规则要 5–10 秒才写回来。
 
 **命令行也可以用**（同一个 exe，在管理员 PowerShell 里）：
