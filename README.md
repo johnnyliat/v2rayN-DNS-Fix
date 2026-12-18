@@ -163,3 +163,5 @@ FakeIP 就是先返回一个虚拟 IP 给电脑，TUN 再根据这个虚拟 IP �
 - 许可：MIT，见 [LICENSE](LICENSE)。
 
 本项目链接认可 [LINUX DO](https://linux.do)、[NodeSeek](https://www.nodeseek.com/)、[NodeLoc](https://www.nodeloc.com/)、[SB](https://sb.sb/) 社区，并在社区分享与交流。
+
+相关项目：[VPS搭子](https://github.com/johnnyliat/vpsdazi) · [v2rayN 增强规则 · 国内外分流](https://github.com/johnnyliat/v2ray-rules-dat-enhanced) · [Shadowrocket 懒人配置 · DNS 分流](https://github.com/johnnyliat/shadowrocket-lazy-dns-split)
