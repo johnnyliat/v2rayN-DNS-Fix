@@ -161,3 +161,5 @@ FakeIP 就是先返回一个虚拟 IP 给电脑，TUN 再根据这个虚拟 IP �
 - 有问题、或者在你电脑上不管用，请到 [Issues](https://github.com/johnnyliat/v2rayN-DNS-Fix/issues) 反馈，附上窗口日志和 `Get-DnsClientNrptRule` 的结果。
 - 本项目与 v2rayN、Xray 官方无关，没有向它们提交过任何修改。
 - 许可：MIT，见 [LICENSE](LICENSE)。
+
+本项目链接认可 [LINUX DO](https://linux.do)、[NodeSeek](https://www.nodeseek.com/)、[NodeLoc](https://www.nodeloc.com/)、[SB](https://sb.sb/) 社区，并在社区分享与交流。
